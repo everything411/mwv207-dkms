@@ -481,7 +481,6 @@ static void mwv207_hdmi_av_composer(struct mwv207_hdmi *hdmi, const struct drm_d
 	unsigned int vdisplay, hdisplay;
 	u32 tmdsclock, rate;
 	u8 inv_val, bytes;
-	bool high_tmds_clock_ratio;
 
 	tmdsclock = mode->clock * 1000;
 
@@ -536,16 +535,15 @@ static void mwv207_hdmi_av_composer(struct mwv207_hdmi *hdmi, const struct drm_d
 
 	if (mwv207_hdmi_support_scdc(hdmi, display)) {
 		if (!hdmi->base.connector.ddc && hdmi->base.ddc)
-		{
 			hdmi->base.connector.ddc = hdmi->base.ddc;
-		}
-		high_tmds_clock_ratio = tmdsclock > 340000000;
-		if (high_tmds_clock_ratio || hdmi_info->scdc.scrambling.low_rates) {
+
+		if (tmdsclock > 340000000 ||
+			hdmi_info->scdc.scrambling.low_rates) {
 			drm_scdc_readb(hdmi->base.ddc, SCDC_SINK_VERSION, &bytes);
 			drm_scdc_writeb(hdmi->base.ddc, SCDC_SOURCE_VERSION,
 				min_t(u8, bytes, 0x1));
 
-			drm_scdc_set_high_tmds_clock_ratio(&hdmi->base.connector, high_tmds_clock_ratio);
+			drm_scdc_set_high_tmds_clock_ratio(&hdmi->base.connector, 1);
 			drm_scdc_set_scrambling(&hdmi->base.connector, 1);
 
 			mwv207_hdmi_writeb(hdmi, (u8)~0x02, 0x4002);
@@ -554,7 +552,7 @@ static void mwv207_hdmi_av_composer(struct mwv207_hdmi *hdmi, const struct drm_d
 			mwv207_hdmi_writeb(hdmi, 0, 0x10E1);
 			mwv207_hdmi_writeb(hdmi, (u8)~0x02, 0x4002);
 			drm_scdc_set_scrambling(&hdmi->base.connector, 0);
-			drm_scdc_set_high_tmds_clock_ratio(&hdmi->base.connector, high_tmds_clock_ratio);
+			drm_scdc_set_high_tmds_clock_ratio(&hdmi->base.connector, 0);
 		}
 	}
 
